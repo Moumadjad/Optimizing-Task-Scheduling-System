@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+
+    <script>
+        // Data model 
+
+        const tasks = [
+            { id: 1, name: 'Morning standup', start: 9, end: 9.5, priority: 'High' },
+            { id: 2, name: 'Code review', start: 9, end: 11, priority: 'High' },
+            { id: 3, name: 'Design sync', start: 10, end: 11, priority: 'Medium' },
+            { id: 4, name: 'Lunch break', start: 12, end: 13, priority: 'Low' },
+            { id: 5, name: 'Sprint planning', start: 13, end: 14.5, priority: 'High' },
+            { id: 6, name: 'Write unit tests', start: 14, end: 16, priority: 'Medium' },
+            { id: 7, name: 'Deploy to staging', start: 15, end: 16, priority: 'High' },
+            { id: 8, name: 'Weekly report', start: 17, end: 18, priority: 'Low' },
+        ];
+
+        // 1. Sort by start time
+
+        function sortByStartTime(tasks) {
+            return [...tasks].sort((a, b) => a.start - b.start || a.end - b.end);
+        }
+
+        // 2. Group by priority 
+
+        function groupByPriority(tasks) {
+            const groups = { High: [], Medium: [], Low: [] };
+            for (const task of tasks) {
+                groups[task.priority].push(task);
+            }
+            return groups;
+        }
+
+        // 3. Detect overlapping tasks 
+
+        function detectOverlaps(tasks) {
+            const sorted = sortByStartTime(tasks);
+            const pairs = [];
+
+            for (let i = 0; i < sorted.length - 1; i++) {
+                for (let j = i + 1; j < sorted.length; j++) {
+                    if (sorted[j].start < sorted[i].end) {
+                        pairs.push([sorted[i], sorted[j]]);
+                    } else {
+                        break;
+                    }
+                }
+            }
+
+            return pairs;
+        }
+
+        // 4. Memory estimate 
+
+        function estimateMemory(tasks) {
+            const BYTES_PER_TASK =
+                4 +   // id       (int32)
+                50 +   // name     (avg string ~50 chars)
+                8 +   // start    (float64)
+                8 +   // end      (float64)
+                10;     // priority (string ~10 chars)
+
+            const totalBytes = tasks.length * BYTES_PER_TASK;
+            return {
+                perTask: BYTES_PER_TASK,
+                total: totalBytes,
+                display: `~${(totalBytes / 1024).toFixed(2)} KB for ${tasks.length} tasks`,
+            };
+        }
+
+        // 5. Print adjacency list 
+
+        function printReport(tasks) {
+            console.log('=== Tasks sorted by start time ===');
+            sortByStartTime(tasks).forEach(t =>
+                console.log(`[${t.start}–${t.end}] ${t.name.padEnd(20)} | ${t.priority}`)
+            );
+
+            console.log('\n=== Grouped by priority ===');
+            const groups = groupByPriority(tasks);
+            for (const [priority, list] of Object.entries(groups)) {
+                console.log(`\n${priority} (${list.length}):`);
+                list.forEach(t => console.log(`  • ${t.name} [${t.start}–${t.end}]`));
+            }
+
+            console.log('\n=== Overlapping tasks ===');
+            const overlaps = detectOverlaps(tasks);
+            if (overlaps.length === 0) {
+                console.log('No overlaps detected.');
+            } else {
+                overlaps.forEach(([a, b]) =>
+                    console.log(`"${a.name}" [${a.start}–${a.end}] overlaps "${b.name}" [${b.start}–${b.end}]`)
+                );
+            }
+
+            console.log('\n=== Memory estimate ===');
+            const mem = estimateMemory(tasks);
+            console.log(mem.display);
+            console.log(`Space complexity: O(n) where n = ${tasks.length}`);
+        }
+
+        printReport(tasks);
+    </script>
+</body>
+
+</html>
